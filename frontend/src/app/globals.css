@@ -1,0 +1,117 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --radius: 0.75rem;
+  --background: #FAFAF5;
+  --foreground: #1C1917;
+  --primary: #16A34A;
+  --primary-foreground: #FFFFFF;
+  --accent: #EA580C;
+  --accent-foreground: #FFFFFF;
+  --muted: #F5F5EC;
+  --muted-foreground: #78716C;
+  --card: #FFFFFF;
+  --card-foreground: #1C1917;
+  --border: #E7E5E4;
+  --ring: #16A34A;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@layer base {
+  body {
+    @apply bg-warm-50 text-stone-900;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-green-600 text-white px-6 py-3 rounded-xl font-semibold
+           hover:bg-green-700 transition-all duration-200
+           active:scale-[0.98] shadow-sm hover:shadow-md;
+  }
+
+  .btn-accent {
+    @apply bg-orange-600 text-white px-6 py-3 rounded-xl font-semibold
+           hover:bg-orange-700 transition-all duration-200
+           active:scale-[0.98] shadow-sm hover:shadow-md;
+  }
+
+  .btn-outline {
+    @apply border-2 border-green-600 text-green-700 px-6 py-3 rounded-xl font-semibold
+           hover:bg-green-50 transition-all duration-200
+           active:scale-[0.98];
+  }
+
+  .card {
+    @apply bg-white rounded-2xl border border-stone-200 shadow-sm
+           hover:shadow-md transition-shadow duration-200;
+  }
+
+  .card-padded {
+    @apply card p-6;
+  }
+
+  .input-field {
+    @apply w-full px-4 py-3 rounded-xl border border-stone-300
+           focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent
+           bg-white transition-all duration-200;
+  }
+
+  .gradient-hero {
+    @apply bg-gradient-to-br from-green-600 via-green-500 to-emerald-400;
+  }
+
+  .gradient-sustainability {
+    @apply bg-gradient-to-br from-green-500 to-emerald-600;
+  }
+
+  .gradient-warm {
+    @apply bg-gradient-to-br from-orange-400 to-orange-600;
+  }
+}
+
+/* Animations */
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F5F5EC;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D6D3D1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #A8A29E;
+}

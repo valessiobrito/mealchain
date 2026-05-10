@@ -1,0 +1,61 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: mealchain-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mealchain
+      POSTGRES_PASSWORD: mealchain
+      POSTGRES_DB: mealchain
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mealchain"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mealchain-backend
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      DATABASE_URL: "postgresql://mealchain:mealchain@postgres:5432/mealchain"
+      JWT_SECRET: "mealchain-jwt-secret-dev"
+      BLOCKCHAIN_RPC_URL: "https://api.devnet.solana.com"
+      BLOCKCHAIN_PROGRAM_ID: "MeAlChAinMocKProGramID1234567890abcdef"
+      MEAL_TOKEN_MINT: "MeaLToKenMoCkMintAddRess1234567890ab"
+      AI_API_KEY: "sk-mock-openai-key"
+      AI_API_URL: "https://api.openai.com/v1"
+      NODE_ENV: development
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: >
+      sh -c "npx prisma db push --skip-generate && node dist/seed.js && node dist/index.js"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: mealchain-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: "http://localhost:3001/api"
+      NEXT_PUBLIC_APP_NAME: "MealChain"
+      NEXT_PUBLIC_BLOCKCHAIN_NETWORK: "devnet"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

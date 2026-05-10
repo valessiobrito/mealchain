@@ -1,0 +1,327 @@
+// MealChain Prisma Schema
+// PostgreSQL database for blockchain-powered food waste reduction platform
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  CUSTOMER
+  RESTAURANT
+  ADMIN
+}
+
+enum RestaurantStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACK
+}
+
+enum ReservationStatus {
+  SCHEDULED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum TransactionType {
+  PACKAGE_PURCHASE
+  MEAL_REDEMPTION
+  REWARD_EARNED
+  REWARD_SPENT
+  REFUND
+  TOKEN_TRANSFER
+}
+
+enum TokenType {
+  MEAL_TOKEN
+  REWARD_TOKEN
+}
+
+enum DietaryPreference {
+  OMNIVORE
+  VEGETARIAN
+  VEGAN
+  PESCATARIAN
+  KETO
+  GLUTEN_FREE
+  DAIRY_FREE
+}
+
+// ─── Models ──────────────────────────────────────────────────────────────────
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  passwordHash  String
+  name          String
+  role          UserRole  @default(CUSTOMER)
+  avatarUrl     String?
+  walletAddress String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  restaurant        Restaurant?
+  reservations      Reservation[]
+  mealPackages      MealPackage[]
+  transactions      Transaction[]
+  rewards           Reward[]
+  nutritionProfile  NutritionProfile?
+  notifications     Notification[]
+  sustainabilityLog SustainabilityLog[]
+  sessions          Session[]
+
+  @@map("users")
+}
+
+model Session {
+  id         String   @id @default(uuid())
+  userId     String
+  token      String   @unique
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model Restaurant {
+  id              String           @id @default(uuid())
+  ownerId         String           @unique
+  name            String
+  description     String?
+  address         String
+  city            String
+  state          String
+  zipCode        String
+  latitude        Float?
+  longitude       Float?
+  phone           String?
+  cuisine         String[]
+  imageUrl        String?
+  capacity        Int              @default(50)
+  status          RestaurantStatus @default(PENDING)
+  sustainabilityScore Float        @default(0)
+  totalMealsSaved     Int          @default(0)
+  totalWasteReducedKg Float       @default(0)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  // Relations
+  owner        User           @relation(fields: [ownerId], references: [id])
+  meals        Meal[]
+  timeSlots    TimeSlot[]
+  reservations Reservation[]
+  analytics    RestaurantAnalytics[]
+
+  @@map("restaurants")
+}
+
+model Meal {
+  id             String   @id @default(uuid())
+  restaurantId   String
+  name           String
+  description    String?
+  type           MealType
+  price          Float
+  imageUrl       String?
+  calories       Int?
+  protein        Float?
+  carbs          Float?
+  fat            Float?
+  fiber          Float?
+  dietaryTags    DietaryPreference[]
+  available      Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  restaurant   Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  reservations Reservation[]
+
+  @@map("meals")
+}
+
+model TimeSlot {
+  id           String   @id @default(uuid())
+  restaurantId String
+  dayOfWeek    Int      // 0-6 (Sunday-Saturday)
+  startTime    String   // HH:mm
+  endTime      String   // HH:mm
+  maxCapacity  Int      @default(20)
+  reservedCount Int     @default(0)
+  available    Boolean  @default(true)
+
+  // Relations
+  restaurant   Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  reservations Reservation[]
+
+  @@map("time_slots")
+}
+
+model Reservation {
+  id             String            @id @default(uuid())
+  userId         String
+  restaurantId   String
+  mealId         String
+  timeSlotId     String
+  mealPackageId  String?
+  date           DateTime
+  status         ReservationStatus @default(SCHEDULED)
+  qrCode         String            @unique
+  redeemedAt     DateTime?
+  rating         Int?
+  review         String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  // Relations
+  user         User          @relation(fields: [userId], references: [id])
+  restaurant   Restaurant    @relation(fields: [restaurantId], references: [id])
+  meal         Meal          @relation(fields: [mealId], references: [id])
+  timeSlot     TimeSlot      @relation(fields: [timeSlotId], references: [id])
+  mealPackage  MealPackage?  @relation(fields: [mealPackageId], references: [id])
+  transactions Transaction[]
+
+  @@map("reservations")
+}
+
+model MealPackage {
+  id              String   @id @default(uuid())
+  userId          String
+  name            String
+  mealsIncluded   Int
+  mealsRemaining  Int
+  price           Float
+  purchaseDate    DateTime @default(now())
+  expiryDate      DateTime
+  active          Boolean  @default(true)
+  tokenizedOnChain Boolean @default(false)
+  tokenMintAddress String?
+
+  // Relations
+  user          User          @relation(fields: [userId], references: [id])
+  transactions  Transaction[]
+  reservations  Reservation[]
+
+  @@map("meal_packages")
+}
+
+model Transaction {
+  id              String          @id @default(uuid())
+  userId          String
+  mealPackageId   String?
+  reservationId   String?
+  type            TransactionType
+  amount          Float
+  tokenAmount     Float           @default(0)
+  tokenType       TokenType?
+  txSignature     String?         // Mock blockchain signature
+  description     String?
+  createdAt       DateTime        @default(now())
+
+  // Relations
+  user         User         @relation(fields: [userId], references: [id])
+  mealPackage  MealPackage? @relation(fields: [mealPackageId], references: [id])
+  reservation  Reservation? @relation(fields: [reservationId], references: [id])
+
+  @@map("transactions")
+}
+
+model Reward {
+  id          String   @id @default(uuid())
+  userId      String
+  points      Int      @default(0)
+  tier        String   @default("bronze") // bronze, silver, gold, platinum
+  totalEarned Int      @default(0)
+  totalSpent  Int      @default(0)
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("rewards")
+}
+
+model NutritionProfile {
+  id              String   @id @default(uuid())
+  userId          String   @unique
+  dailyCalorieGoal    Int  @default(2000)
+  dailyProteinGoal    Float @default(50)
+  dailyCarbsGoal      Float @default(250)
+  dailyFatGoal        Float @default(65)
+  dietaryPreferences  DietaryPreference[]
+  allergies           String[]
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("nutrition_profiles")
+}
+
+model RestaurantAnalytics {
+  id               String   @id @default(uuid())
+  restaurantId     String
+  date             DateTime
+  totalReservations    Int  @default(0)
+  completedMeals       Int  @default(0)
+  cancelledMeals       Int  @default(0)
+  wasteReducedKg       Float @default(0)
+  revenue              Float @default(0)
+  predictedDemand      Int  @default(0)
+  actualDemand         Int  @default(0)
+  forecastAccuracy     Float?
+
+  // Relations
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@map("restaurant_analytics")
+}
+
+model SustainabilityLog {
+  id          String   @id @default(uuid())
+  userId      String
+  mealsSaved      Int  @default(0)
+  wasteReducedKg  Float @default(0)
+  co2SavedKg      Float @default(0)
+  date        DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sustainability_logs")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  message   String
+  type      String   @default("info") // info, success, warning, error, reward
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
